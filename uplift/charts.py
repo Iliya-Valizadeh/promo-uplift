@@ -20,7 +20,7 @@ def gain(final: dict) -> None:
     budgets = [0, *(5 * k for k in range(1, 21))]
     curves = {k: [0.0, *final["curve"][k]] for k in ("uplift", "likely")}
     curves["random"] = [final["everybody"] * b / 100 for b in budgets]
-    names = {"uplift": "People the ad changes", "likely": "Likely visitors", "random": "Random people"}
+    names = {"uplift": "People the ads change most", "likely": "Likely visitors", "random": "Random people"}
     fig, ax = plt.subplots(figsize=(8, 4.4), dpi=160, facecolor=BACK)
     for key, y in curves.items():
         ax.plot(budgets, y, color=COLOURS[key], lw=2, ls="--" if key == "random" else "-", label=names[key])
@@ -29,7 +29,7 @@ def gain(final: dict) -> None:
     ax.set_xlim(0, 100)
     ax.set_ylim(bottom=0)
     ax.set_xticks(range(0, 101, 10), [f"{b}%" for b in range(0, 101, 10)])
-    ax.set_xlabel("Share of people who get the ad", color=MUTED)
+    ax.set_xlabel("Share of people the ads are aimed at", color=MUTED)
     ax.set_title("Extra visits per 1,000 people", loc="left", color=INK, fontsize=12, fontweight="bold")
     ax.grid(axis="y", color=LINE, lw=0.8)
     ax.tick_params(colors=MUTED, length=0)

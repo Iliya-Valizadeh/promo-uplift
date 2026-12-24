@@ -1,0 +1,30 @@
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -e . pytest ruff
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+      - name: Run the email test again and compare
+        run: |
+          cp reports/emails.json before.json
+          python -m uplift.email_test > /dev/null
+          python - <<'PY'
+          import json
+          a, b = json.load(open("before.json")), json.load(open("reports/emails.json"))
+          for email in a:
+              for key in ("a", "b"):
+                  assert abs(a[email]["visits"][key] - b[email]["visits"][key]) < 1.5, email
+          PY

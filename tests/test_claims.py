@@ -1,0 +1,50 @@
+"""Every number in the README has to match the result files."""
+
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+FINAL, CHOOSE, EMAILS = (json.loads((ROOT / f"reports/{n}.json").read_text()) for n in ("final", "choose", "emails"))
+MAIN = FINAL["main"]
+
+
+def test_headline():
+    share = MAIN["a"] / FINAL["everybody"]
+    assert f"brought {share:.0%} of the extra visits" in README
+    assert f"they brought {1 - share:.0%} of the extra visits" in README
+    assert f"{FINAL['people'] / 1e6:.1f} million people" in README
+    assert f"{CHOOSE['parts']['fit'] / 1e6:.0f} million people" in README
+
+
+def test_main_table():
+    ads, all_ads = FINAL["offers_per_extra_visit"], 1000 / FINAL["everybody"]
+    for name, visits, cost in (
+        ("Everyone", FINAL["everybody"], all_ads),
+        ("A random 30%", FINAL["random"], ads["random"]),
+        ("The 30% most likely to visit", MAIN["b"], ads["likely"]),
+        ("The 30% the ads should change most", MAIN["a"], ads["uplift"]),
+    ):
+        assert f"| {name} | {visits:.1f} | {cost:.0f} |" in README
+
+
+def test_tie_and_small_budget():
+    assert MAIN["gap_low"] < 0 < MAIN["gap_high"], "the README calls it a tie"
+    assert f"by {MAIN['gap']:.2f} visits" in README
+    assert f"from {-MAIN['gap_low']:.2f} below zero to {MAIN['gap_high']:.2f} above" in README
+    small = FINAL["other_budgets"]["0.1"]
+    assert f"{small['a'] / small['b'] - 1:.0%} more extra visits" in README
+    assert f"range {small['gap_low']:.2f} to {small['gap_high']:.2f}" in README
+
+
+def test_correction():
+    assert f"({CHOOSE['guess_the_group_auc']:.3f} where" in README
+    assert f"{1000 * CHOOSE['effect_no_weights']['visit']['gap']:.1f} extra visits per 1,000 people" in README
+    assert f"it's {1000 * CHOOSE['effect']['visit']['gap']:.1f}." in README
+
+
+def test_emails():
+    for name, key in (("Men's products", "Men's email"), ("Women's products", "Women's email")):
+        e = EMAILS[key]
+        assert e["visits"]["gap_low"] < 0 < e["visits"]["gap_high"], "the README calls it a tie"
+        assert f"| {name} | {e['random']:.1f} | {e['visits']['a']:.1f} | {e['visits']['b']:.1f} |" in README
