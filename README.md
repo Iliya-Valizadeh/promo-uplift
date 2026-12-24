@@ -12,22 +12,24 @@ I trained models on 7 million people to find them. Then I checked the pick on pe
 
 | Who the ads are aimed at | Extra visits per 1,000 people | People to aim at for one extra visit |
 |---|---|---|
-| Everyone | 7.5 | 133 |
-| A random 30% | 2.3 | 133 |
-| The 30% most likely to visit | 7.1 | 42 |
-| The 30% the ads should change most | 7.2 | 41 |
+| Everyone | 7.54 | 133 |
+| A random 30% | 2.26 | 133 |
+| The 30% most likely to visit | 7.12 | 42 |
+| The 30% the ads should change most | 7.25 | 41 |
 
-So a store could stop paying for the other 70%. In this test they brought 4% of the extra visits.
+The other 70% brought only 4% of the extra visits. The money spent on them could go somewhere else.
 
 ### Do you need the harder method?
 
-Not at this budget. Picking people by predicted change beat picking likely visitors by 0.12 visits per 1,000, and the 95% range goes from 0.05 below zero to 0.29 above. That was the main question, so the answer is a tie. With a small budget the harder method looks better: at 10% of people it brought 9% more extra visits (range 0.24 to 0.78 per 1,000). That was a side result, so I would test it again before spending on it.
+Not at this budget. Picking people by predicted change beat picking likely visitors by 0.12 visits per 1,000, and the real gap could easily be zero (95% range: 0.05 below zero to 0.29 above). That was the main question, so the answer is a tie.
+
+With a small budget the harder method looks better. At 10% of people it brought 5.93 extra visits per 1,000 against 5.42, and the range for that gap stays above zero (0.24 to 0.78). That was a side result, so I would test it again before spending on it.
 
 ## The ad test wasn't perfectly random
 
 The test is supposed to put people in the ad group by chance. I trained a model to guess who was in it. It should have failed, and it did a little better than a coin flip (0.510 where 0.500 is a pure guess).
 
-That small leak matters. A plain comparison says the ads brought 10.5 extra visits per 1,000 people. After correcting for who was more likely to be in the ad group, it's 7.6. I wrote the rule for this before training anything, and every number above uses the correction.
+That small leak matters, because the people who were a bit more likely to be in the ad group are also the ones who visit more anyway. On the practice people a plain comparison says the ads brought 10.5 extra visits per 1,000. After the correction it's 7.6, and the closed test gave 7.5. I wrote the rule for this before training anything, and every number above uses the correction.
 
 ## The same method on a store's emails
 
@@ -38,14 +40,14 @@ That small leak matters. A plain comparison says the ads brought 10.5 extra visi
 | Men's products | 23.0 | 26.2 | 25.1 |
 | Women's products | 13.6 | 21.0 | 18.9 |
 
-Per 1,000 customers. The two ways of picking are a tie here as well. This store's emails worked on almost everyone, so there is less to gain from picking.
+Per 1,000 customers. The gaps between the two ways are 1.1 and 2.1, and both could be zero, so it's a tie here as well. Picking helps less with these emails than with the ads.
 
 ## How it was tested
 
 1. The [plan](docs/plan.md) was written and saved before any model was trained. It fixed the question, the score and what counts as a win.
-2. Five methods, all with XGBoost and the same settings: likely visitors, and the S, T, X and DR learners.
+2. Five standard methods with the same settings: one that finds likely visitors and four that guess who the ads change. They are called the S, T, X and DR learners, and all of them use XGBoost.
 3. One uplift method was picked on a separate 20% of the people.
-4. The last 30% was scored once. The code refuses to score it again.
+4. The last 30% was scored once. The code stops if somebody tries to score it again.
 
 Every number here is listed with its source in [CLAIMS.md](CLAIMS.md), and a test checks them. What this can't tell you is in [docs/whats_weak.md](docs/whats_weak.md).
 

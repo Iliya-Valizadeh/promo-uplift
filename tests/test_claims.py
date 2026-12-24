@@ -12,7 +12,7 @@ MAIN = FINAL["main"]
 def test_headline():
     share = MAIN["a"] / FINAL["everybody"]
     assert f"brought {share:.0%} of the extra visits" in README
-    assert f"they brought {1 - share:.0%} of the extra visits" in README
+    assert f"other 70% brought only {1 - share:.0%} of the extra visits" in README
     assert f"{FINAL['people'] / 1e6:.1f} million people" in README
     assert f"{CHOOSE['parts']['fit'] / 1e6:.0f} million people" in README
 
@@ -25,25 +25,30 @@ def test_main_table():
         ("The 30% most likely to visit", MAIN["b"], ads["likely"]),
         ("The 30% the ads should change most", MAIN["a"], ads["uplift"]),
     ):
-        assert f"| {name} | {visits:.1f} | {cost:.0f} |" in README
+        assert f"| {name} | {visits:.2f} | {cost:.0f} |" in README
 
 
 def test_tie_and_small_budget():
     assert MAIN["gap_low"] < 0 < MAIN["gap_high"], "the README calls it a tie"
     assert f"by {MAIN['gap']:.2f} visits" in README
-    assert f"from {-MAIN['gap_low']:.2f} below zero to {MAIN['gap_high']:.2f} above" in README
+    assert f"{-MAIN['gap_low']:.2f} below zero to {MAIN['gap_high']:.2f} above" in README
     small = FINAL["other_budgets"]["0.1"]
-    assert f"{small['a'] / small['b'] - 1:.0%} more extra visits" in README
-    assert f"range {small['gap_low']:.2f} to {small['gap_high']:.2f}" in README
+    assert f"{small['a']:.2f} extra visits per 1,000 against {small['b']:.2f}" in README
+    assert small["gap_low"] > 0 and f"({small['gap_low']:.2f} to {small['gap_high']:.2f})" in README
 
 
 def test_correction():
     assert f"({CHOOSE['guess_the_group_auc']:.3f} where" in README
-    assert f"{1000 * CHOOSE['effect_no_weights']['visit']['gap']:.1f} extra visits per 1,000 people" in README
-    assert f"it's {1000 * CHOOSE['effect']['visit']['gap']:.1f}." in README
+    assert f"{1000 * CHOOSE['effect_no_weights']['visit']['gap']:.1f} extra visits per 1,000. After" in README
+    assert (
+        f"it's {1000 * CHOOSE['effect']['visit']['gap']:.1f}, and the closed test gave {FINAL['everybody']:.1f}"
+        in README
+    )
 
 
 def test_emails():
+    gaps = [f"{EMAILS[k]['visits']['gap']:.1f}" for k in ("Men's email", "Women's email")]
+    assert f"are {gaps[0]} and {gaps[1]}, and both could be zero" in README
     for name, key in (("Men's products", "Men's email"), ("Women's products", "Women's email")):
         e = EMAILS[key]
         assert e["visits"]["gap_low"] < 0 < e["visits"]["gap_high"], "the README calls it a tie"
