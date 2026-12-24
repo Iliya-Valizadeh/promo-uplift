@@ -18,6 +18,7 @@ from uplift import check, learners, value
 from uplift.data import FEATURES, load
 
 BUDGET = 0.30
+GUESS_LIMIT = 0.51
 OTHER_BUDGETS = (0.10, 0.20, 0.50)
 OUT = Path("reports")
 
@@ -38,9 +39,14 @@ def note(run: str, settings: dict, scores: dict) -> None:
         mlflow.log_metrics({k: v for k, v in scores.items() if isinstance(v, int | float)})
 
 
-def summary(score: np.ndarray, t: np.ndarray, y: np.ndarray) -> dict[str, float]:
-    curve = value.gain_curve(score, t, y)
-    return {"extra_visits_at_30": value.extra_per_1000(value.pick_top(score, BUDGET), t, y), "area": value.area(curve)}
+def summary(score: np.ndarray, t: np.ndarray, y: np.ndarray, chance: np.ndarray | None) -> dict[str, float]:
+    at_30 = value.extra_per_1000(value.pick_top(score, BUDGET), t, y, chance)
+    return {"extra_visits_at_30": at_30, "area": value.area(value.gain_curve(score, t, y, chance))}
+
+
+def scoring_chance(ad_chance: learners.Score, x: np.ndarray, auc: float) -> np.ndarray | None:
+    """The plan's rule: weight every score only when a model can guess who got the ad."""
+    return ad_chance(x) if auc > GUESS_LIMIT else None
 
 
 def choose(folder: Path, limit: int | None, device: str) -> None:
@@ -53,16 +59,21 @@ def choose(folder: Path, limit: int | None, device: str) -> None:
     }
     open_parts = df[df.part != "closed"]
     out["balance"] = check.balance(open_parts)
-    out["guess_the_group_auc"] = check.guess_the_group(fit, pick, device)
-    out["effect"] = {k: check.effect(open_parts, k) for k in ("visit", "conversion")}
+    ad_chance = check.chance_of_ad(fit, device)
+    out["guess_the_group_auc"] = auc = check.guess_the_group(ad_chance, pick)
     x, t, y = arrays(fit)
     nx, nt, ny = arrays(pick)
-    p = float(t.mean())
+    chance = scoring_chance(ad_chance, nx, auc)
+    out["weighted"] = chance is not None
+    spread = ad_chance(nx)
+    out["ad_chance"] = {k: float(np.percentile(spread, q)) for k, q in {"p1": 1, "p50": 50, "p99": 99}.items()}
+    out["effect"] = {k: check.effect(pick, k, chance) for k in ("visit", "conversion")}
+    out["effect_no_weights"] = {k: check.effect(pick, k) for k in ("visit", "conversion")}
     out["choose"] = {}
     for name, method in {"Likely visitors": learners.likely, **learners.UPLIFT}.items():
         start = time.time()
-        score = method(x, t, y, p, device)(nx)
-        out["choose"][name] = summary(score, nt, ny) | {"seconds": round(time.time() - start)}
+        score = method(x, t, y, ad_chance, device)(nx)
+        out["choose"][name] = summary(score, nt, ny, chance) | {"seconds": round(time.time() - start)}
         note(name, learners.SETTINGS | {"trees": learners.TREES}, out["choose"][name])
         print(name, out["choose"][name], flush=True)
     out["picked"] = max(learners.UPLIFT, key=lambda k: out["choose"][k]["extra_visits_at_30"])
@@ -75,45 +86,47 @@ def final(folder: Path, limit: int | None, device: str) -> None:
     done = OUT / "final.json"
     if done.exists():
         raise SystemExit("The closed part was already scored. It is only allowed once.")
-    picked = json.loads((OUT / "choose.json").read_text())["picked"]
+    chosen = json.loads((OUT / "choose.json").read_text())
+    picked, auc = chosen["picked"], chosen["guess_the_group_auc"]
     df = load(folder, limit)
-    x, t, y = arrays(df[df.part == "fit"])
-    closed = df[df.part == "closed"]
+    fit, closed = df[df.part == "fit"], df[df.part == "closed"]
+    x, t, y = arrays(fit)
     nx, nt, ny = arrays(closed)
     bought = closed.conversion.to_numpy()
-    p = float(t.mean())
-    likely = learners.likely(x, t, y, p, device)(nx)
-    uplift = learners.UPLIFT[picked](x, t, y, p, device)(nx)
+    ad_chance = check.chance_of_ad(fit, device)
+    chance = scoring_chance(ad_chance, nx, auc)
+    likely = learners.likely(x, t, y, ad_chance, device)(nx)
+    uplift = learners.UPLIFT[picked](x, t, y, ad_chance, device)(nx)
     a, b = value.pick_top(uplift, BUDGET), value.pick_top(likely, BUDGET)
-    out: dict = {"picked": picked, "people": len(closed), "budget": BUDGET, "main": value.compare(a, b, nt, ny)}
+    out: dict = {"picked": picked, "people": len(closed), "budget": BUDGET, "weighted": chance is not None}
+    out["main"] = value.compare(a, b, nt, ny, chance)
+    out["main_no_weights"] = value.compare(a, b, nt, ny)
     out["same_people_picked"] = float((a & b).sum() / a.sum())
-    out["purchases"] = value.compare(a, b, nt, bought)
-    out["random"] = 1000 * BUDGET * (ny[nt == 1].mean() - ny[nt == 0].mean())
-    out["everybody"] = float(1000 * (ny[nt == 1].mean() - ny[nt == 0].mean()))
+    out["purchases"] = value.compare(a, b, nt, bought, chance)
+    out["effect"] = {k: check.effect(closed, k, chance) for k in ("visit", "conversion")}
+    out["everybody"] = 1000 * out["effect"]["visit"]["gap"]
+    out["random"] = BUDGET * out["everybody"]
     out["other_budgets"] = {
-        str(s): value.compare(value.pick_top(uplift, s), value.pick_top(likely, s), nt, ny) for s in OTHER_BUDGETS
+        str(s): value.compare(value.pick_top(uplift, s), value.pick_top(likely, s), nt, ny, chance)
+        for s in OTHER_BUDGETS
     }
-    out["curve"] = {"uplift": value.gain_curve(uplift, nt, ny), "likely": value.gain_curve(likely, nt, ny)}
+    scores = {"uplift": uplift, "likely": likely}
+    out["curve"] = {k: value.gain_curve(v, nt, ny, chance) for k, v in scores.items()}
+    out["purchase_curve"] = {k: value.gain_curve(v, nt, bought, chance) for k, v in scores.items()}
     out["area"] = {k: value.area(v) for k, v in out["curve"].items()}
-    out["offers_per_extra_visit"] = {
-        "uplift": value.break_even(out["main"]["a"], BUDGET), "likely": value.break_even(out["main"]["b"], BUDGET),
-        "random": value.break_even(out["random"], BUDGET),
-    }  # fmt: skip
-    out["tenths"] = tenths(uplift, nt, ny)
+    worth = {"uplift": out["main"]["a"], "likely": out["main"]["b"], "random": out["random"]}
+    out["offers_per_extra_visit"] = {k: value.break_even(v, BUDGET) for k, v in worth.items()}
+    out["tenths"] = {k: tenths(v, closed, chance) for k, v in scores.items()}
     done.write_text(json.dumps(out, indent=1))
     print(json.dumps({k: out[k] for k in ("picked", "main", "purchases", "random", "everybody")}, indent=1))
 
 
-def tenths(score: np.ndarray, t: np.ndarray, y: np.ndarray) -> list[dict[str, float]]:
-    """Ten equal groups from highest to lowest predicted uplift, with what really happened in each."""
-    groups = np.array_split(np.argsort(-score, kind="stable"), 10)
+def tenths(score: np.ndarray, people: pd.DataFrame, chance: np.ndarray | None) -> list[dict[str, float]]:
+    """Ten equal groups from the highest score to the lowest, with what the ad really did in each."""
     rows = []
-    for g in groups:
-        a, b = y[g][t[g] == 1], y[g][t[g] == 0]
-        se = np.sqrt(a.var() / len(a) + b.var() / len(b))
-        gap = a.mean() - b.mean()
-        rows.append({"predicted": float(score[g].mean()), "real": float(gap), "low": float(gap - 1.96 * se),
-                     "high": float(gap + 1.96 * se)})  # fmt: skip
+    for g in np.array_split(np.argsort(-score, kind="stable"), 10):
+        real = check.effect(people.iloc[g], "visit", None if chance is None else chance[g])
+        rows.append({"score": float(score[g].mean())} | real)
     return rows
 
 

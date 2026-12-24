@@ -57,3 +57,7 @@ The same code runs on [Hillstrom's email test](https://blog.minethatdata.com/200
 ## What I expect
 
 On this data other people found that uplift models beat random picking clearly and beat simple response models by a little or not at all. I expect a small difference. A tie is a real result: it would mean the simple way is good enough here.
+
+## Notes added later
+
+- **December 24, 2:15 AM, before the closed part was opened.** Check 1 came out at AUC 0.5102, just above the 0.51 limit. So the ad was almost random but not fully, and the rule above applies: every score is weighted by each person's chance of getting the ad. That chance comes from the model in check 1, trained on the *fit* part and rounded to three decimals. The X and DR learners use the same chance in training. Nothing else changed. The first unweighted run on the *choose* part is kept in `reports/choose_no_weights.json`.

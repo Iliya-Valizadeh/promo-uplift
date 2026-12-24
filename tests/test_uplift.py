@@ -54,6 +54,23 @@ def test_compare_agrees_with_the_direct_count_and_with_plain_resampling():
     assert abs(got["gap_high"] - hi) < 0.12 * width
 
 
+def test_weights_fix_an_ad_that_was_not_random():
+    """Here people who visit anyway get the ad more often. A plain comparison is wrong, the weighted one isn't."""
+    r = np.random.default_rng(4)
+    keen = r.random(400_000) < 0.5
+    chance = np.where(keen, 0.9, 0.7)
+    t = (r.random(len(keen)) < chance).astype(int)
+    y = (r.random(len(keen)) < np.where(keen, 0.4, 0.1) + 0.05 * t).astype(int)
+    everybody = np.ones(len(keen), dtype=bool)
+    assert extra_per_1000(everybody, t, y) > 90
+    assert extra_per_1000(everybody, t, y, chance) == pytest.approx(50, abs=5)
+    half = np.arange(len(keen)) % 2 == 0
+    got = compare(everybody, half, t, y, chance, draws=1000)
+    assert got["a"] == pytest.approx(extra_per_1000(everybody, t, y, chance))
+    assert got["b"] == pytest.approx(extra_per_1000(half, t, y, chance))
+    assert got["a_low"] < 50 < got["a_high"]
+
+
 def test_same_choice_gives_no_gap():
     _, t, y, lift = people(5_000)
     a = pick_top(lift, 0.3)
@@ -65,7 +82,10 @@ def test_same_choice_gives_no_gap():
 def test_uplift_learners_beat_likely_buyers_when_the_two_differ(name):
     x, t, y, _ = people(60_000, seed=1)
     nx, _, _, lift = people(60_000, seed=2)
-    p = t.mean()
+
+    def p(rows):
+        return np.full(len(rows), 0.85)
+
     found = np.mean(pick_top(UPLIFT[name](x, t, y, p, "cpu")(nx), 0.3) * lift)
     simple = np.mean(pick_top(likely(x, t, y, p, "cpu")(nx), 0.3) * lift)
     assert found > 1.3 * simple
