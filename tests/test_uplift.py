@@ -102,3 +102,24 @@ def test_gain_curve_ends_at_the_plain_effect_and_random_scores_have_no_area():
 def test_break_even():
     assert break_even(10, 0.3) == pytest.approx(30)
     assert break_even(-1, 0.3) == float("inf")
+
+
+def test_dollars_counts_extra_spending_for_the_picked_people():
+    from uplift.email_test import dollars
+
+    n = 40_000
+    rng = np.random.default_rng(1)
+    t = rng.integers(0, 2, n)
+    good = np.arange(n) < n * 0.3  # the email makes these people spend 10 dollars more
+    spend = 5 + 10.0 * (good & (t == 1)) + rng.normal(0, 1, n)
+    out = dollars(good, ~good & (np.arange(n) < n * 0.6), t, spend, draws=200)
+    assert out["a"] == pytest.approx(3000, rel=0.02)
+    assert abs(out["b"]) < 30
+    assert out["gap_low"] < 3000 < out["gap_high"]
+
+
+def test_every_customer_is_in_one_fold_and_folds_are_the_same_size():
+    from uplift.email_test import folds
+
+    sizes = np.bincount(folds(1003))
+    assert sizes.sum() == 1003 and sizes.max() - sizes.min() <= 1
