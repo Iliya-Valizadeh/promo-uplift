@@ -17,7 +17,7 @@ I trained models on 7 million people to find them. Then I checked the pick on pe
 | The 30% most likely to visit | 7.12 | 42 |
 | The 30% the ads should change most | 7.25 | 41 |
 
-The other 70% brought only 4% of the extra visits. The money spent on them could go somewhere else.
+The other 70% brought only 4% of the extra visits. **My advice is to aim the ads only at the 30%** and spend the rest of the money somewhere else.
 
 ### Do you need the harder method?
 
