@@ -1,0 +1,22 @@
+[project]
+name = "promo-uplift"
+version = "0.1.0"
+description = "Who should get the offer? A test on 14 million people from real ad experiments."
+requires-python = ">=3.11"
+dependencies = ["numpy", "pandas", "scikit-learn", "xgboost", "mlflow-skinny"]
+
+[dependency-groups]
+dev = ["pytest", "ruff"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["uplift"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
