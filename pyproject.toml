@@ -3,7 +3,7 @@ name = "promo-uplift"
 version = "0.1.0"
 description = "Who should get the offer? A test on 14 million people from real ad experiments."
 requires-python = ">=3.11"
-dependencies = ["numpy", "pandas", "scikit-learn", "xgboost", "mlflow-skinny"]
+dependencies = ["numpy", "pandas", "scikit-learn", "xgboost", "matplotlib", "mlflow-skinny"]
 
 [dependency-groups]
 dev = ["pytest", "ruff"]
