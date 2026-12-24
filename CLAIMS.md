@@ -15,3 +15,11 @@
 | 10.5 before and 7.6 after the correction, on the practice people | `reports/choose.json`: effect_no_weights and effect, visits |
 | Email table, gaps of 1.1 and 2.1 | `reports/emails.json`: random, visits.a, visits.b, visits.gap |
 | Purchases, 3 in 1,000 people | `reports/final.json`: effect.conversion.with_ad |
+
+## Numbers my other pages show
+
+| Claim | Value | Source |
+|---|---|---|
+| Share of people the ads are aimed at | 30% | `reports/headline.json#share_of_people` |
+| Share of the extra visits they bring | 96% | `reports/headline.json#share_of_extra_visits` |
+| People in the data, in millions | 14 | `reports/headline.json#million_people_in_data` |

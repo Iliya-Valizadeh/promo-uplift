@@ -53,3 +53,9 @@ def test_emails():
         e = EMAILS[key]
         assert e["visits"]["gap_low"] < 0 < e["visits"]["gap_high"], "the README calls it a tie"
         assert f"| {name} | {e['random']:.1f} | {e['visits']['a']:.1f} | {e['visits']['b']:.1f} |" in README
+
+
+def test_numbers_for_other_pages():
+    from uplift.headline import headline
+
+    assert json.loads((ROOT / "reports/headline.json").read_text(encoding="utf-8")) == headline()
