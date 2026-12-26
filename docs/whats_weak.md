@@ -7,5 +7,5 @@
 - The 10% result is a side result. I looked at four budgets and only one of them was the main test.
 - The range covers the people and not the training. Training the models again on other people would move the numbers a little, and the ranges don't include that.
 - One set of settings. All methods use the same XGBoost settings. A longer search could help one of them more than another.
-- No cost data. The test has no prices. So the result is in people per extra visit, and a store has to put its own prices on it.
+- No cost data. The test has no prices. The cost table uses 1 cent a person as an example, and a store has to put its own price there. It also counts visits and not sales.
 - The email data is well known. I had used it before in my A/B testing project, so it was never a surprise test.

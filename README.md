@@ -25,6 +25,22 @@ Not at this budget. Picking people by predicted change beat picking likely visit
 
 With a small budget the harder method looks better. At 10% of people it brought 5.93 extra visits per 1,000 against 5.42, and the range for that gap stays above zero (0.24 to 0.78). That was a side result, so I would test it again before spending on it.
 
+### When is it worth it?
+
+The 30% is one budget. The right number depends on your prices, so here is the closed test cut into ten equal groups, from the people the ads should change most to the least. The last column says what one extra visit costs if it costs 1 cent to aim ads at a person.
+
+| Group of 10% | Extra visits per 1,000 people | Cost of one extra visit |
+|---|---|---|
+| 1st | 59.3 | $0.17 |
+| 2nd | 9.7 | $1.03 |
+| 3rd | 2.9 | $3.45 |
+| 4th | 1.4 | $7.31 |
+| 5th | 0.9 | $10.78 |
+| 6th | 0.7 | $13.56 |
+| Last four, on average | 0.05 | can't tell it from zero |
+
+Keep adding groups while a visit is worth more to you than it costs. If a visit is worth $5, stop after the third group. If it's worth 50 cents, stop after the first one. Aiming at everyone hides this, because the first group pays for all the others.
+
 ## The ad test wasn't perfectly random
 
 The test is supposed to put people in the ad group by chance. I trained a model to guess who was in it. It should have failed, and it did a little better than a coin flip (0.510 where 0.500 is a pure guess).

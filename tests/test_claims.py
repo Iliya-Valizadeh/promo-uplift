@@ -37,6 +37,21 @@ def test_tie_and_small_budget():
     assert small["gap_low"] > 0 and f"({small['gap_low']:.2f} to {small['gap_high']:.2f})" in README
 
 
+def test_cost_table():
+    from uplift.worth_it import groups_worth_it, worth_it
+
+    saved = json.loads((ROOT / "reports/worth_it.json").read_text(encoding="utf-8"))
+    assert saved == worth_it()
+    names = ("1st", "2nd", "3rd", "4th", "5th", "6th")
+    rows = zip(names, saved["extra_visits_per_1000"], saved["dollars_per_visit_at_one_cent"], strict=False)
+    for name, visits, cost in rows:
+        assert f"| {name} | {visits:.1f} | ${cost:.2f} |" in README
+    assert f"| Last four, on average | {saved['last_four_groups_per_1000']:.2f} |" in README
+    gaps = [t["gap"] for t in FINAL["tenths"]["uplift"]]
+    assert groups_worth_it(gaps, 5.00) == 3 and "worth $5, stop after the third group" in README
+    assert groups_worth_it(gaps, 0.50) == 1 and "worth 50 cents, stop after the first one" in README
+
+
 def test_correction():
     assert f"({CHOOSE['guess_the_group_auc']:.3f} where" in README
     assert f"{1000 * CHOOSE['effect_no_weights']['visit']['gap']:.1f} extra visits per 1,000. After" in README

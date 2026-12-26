@@ -11,6 +11,7 @@
 | 5.93 against 5.42 at a 10% budget, 0.24 to 0.78 | `reports/final.json`: other_budgets 0.1 |
 | 4.2 million people in the closed test | `reports/final.json`: people |
 | 7 million people for training | `reports/choose.json`: parts.fit |
+| Ten groups: extra visits per 1,000 people and the cost of one at 1 cent a person | `reports/worth_it.json`, made from `reports/final.json`: tenths.uplift |
 | 0.510 when guessing who was in the ad group | `reports/choose.json`: guess_the_group_auc |
 | 10.5 before and 7.6 after the correction, on the practice people | `reports/choose.json`: effect_no_weights and effect, visits |
 | Email table, gaps of 1.1 and 2.1 | `reports/emails.json`: random, visits.a, visits.b, visits.gap |
