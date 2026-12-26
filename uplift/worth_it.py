@@ -38,9 +38,7 @@ def worth_it() -> dict[str, Any]:
         "extra_visits_per_1000": [round(1000 * g, 2) for g in gaps],
         "low": [round(1000 * t["low"], 2) for t in tenths],
         "high": [round(1000 * t["high"], 2) for t in tenths],
-        "dollars_per_visit_at_one_cent": [
-            None if (c := cost_of_a_visit(g)) is None else round(c, 2) for g in gaps
-        ],
+        "dollars_per_visit_at_one_cent": [None if (c := cost_of_a_visit(g)) is None else round(c, 2) for g in gaps],
         "last_four_groups_per_1000": round(1000 * sum(gaps[6:]) / 4, 2),
     }
 
